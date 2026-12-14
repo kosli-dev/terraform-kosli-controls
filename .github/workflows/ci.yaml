@@ -1,0 +1,143 @@
+name: CI
+
+# No path filters: every job here can be a required check on main, and a
+# required check that never runs blocks the pull request.
+on:
+  pull_request:
+    branches: [main]
+    # `edited` re-runs the title check when the title changes.
+    types: [opened, edited, reopened, synchronize]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TFLINT_VERSION: v0.66.0
+  TERRAFORM_DOCS_VERSION: v0.25.1
+  # sha256 of terraform-docs-<version>-linux-amd64.tar.gz, from the release's sha256sum file
+  TERRAFORM_DOCS_SHA256: 246f1a3211c9dbbed4c4af82b856dbd40acda78816ac8cdb5203c2869b659c76
+
+jobs:
+  static:
+    name: Format, validate, lint, docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: latest
+          terraform_wrapper: false
+
+      - name: Setup tflint
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+
+      - name: Setup terraform-docs
+        run: |
+          set -euo pipefail
+          archive="terraform-docs-${TERRAFORM_DOCS_VERSION}-linux-amd64.tar.gz"
+          curl -sSfLo "$RUNNER_TEMP/$archive" \
+            "https://github.com/terraform-docs/terraform-docs/releases/download/${TERRAFORM_DOCS_VERSION}/${archive}"
+          echo "${TERRAFORM_DOCS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/terraform-docs"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/terraform-docs" terraform-docs
+          echo "$RUNNER_TEMP/terraform-docs" >> "$GITHUB_PATH"
+
+      - name: Show tool versions
+        run: |
+          terraform version
+          tflint --version
+          terraform-docs --version
+
+      - name: Check formatting
+        run: make fmt-check
+
+      - name: Init
+        run: make init
+
+      - name: Validate
+        run: make validate
+
+      - name: Lint
+        run: make lint
+
+      - name: Check README tables are up to date
+        run: make docs-check
+
+  test:
+    name: Test (Terraform ${{ matrix.terraform }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The stated minimum, and the newest release.
+        terraform: ["1.10.x", "latest"]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ matrix.terraform }}
+          terraform_wrapper: false
+
+      - name: Show Terraform version
+        run: terraform version
+
+      - name: Init
+        run: make init
+
+      # Plan-only against a mocked provider. Needs no Kosli token.
+      - name: Test
+        run: make test
+
+      - name: Show provider version
+        run: terraform version
+
+  pr-title:
+    name: Validate PR title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+
+    steps:
+      - name: Check PR title follows Conventional Commit format
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+          requireScope: false
+          # The subject must not start with an uppercase letter.
+          subjectPattern: ^(?![A-Z][a-z]).+$
+          subjectPatternError: |
+            The subject (description) should start with a lowercase letter.
+            Example: "feat(loader): add yml support" (not "feat(loader): Add yml support")
