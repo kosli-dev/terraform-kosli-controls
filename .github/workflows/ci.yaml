@@ -96,9 +96,6 @@ jobs:
           terraform_version: ${{ matrix.terraform }}
           terraform_wrapper: false
 
-      - name: Show Terraform version
-        run: terraform version
-
       - name: Init
         run: make init
 
@@ -106,7 +103,7 @@ jobs:
       - name: Test
         run: make test
 
-      - name: Show provider version
+      - name: Show Terraform and provider versions
         run: terraform version
 
   pr-title:
