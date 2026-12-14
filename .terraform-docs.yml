@@ -1,0 +1,20 @@
+# Keeps the inputs and outputs tables in README.md in step with the code.
+# `make docs` rewrites the text between the markers. `make docs-check` fails on drift.
+version: ">= 0.25.0, < 0.26.0"
+
+formatter: markdown table
+
+output:
+  file: README.md
+  mode: inject
+  template: |-
+    <!-- BEGIN_TF_DOCS -->
+    {{ .Content }}
+    <!-- END_TF_DOCS -->
+
+sort:
+  enabled: true
+  by: required
+
+settings:
+  lockfile: false
