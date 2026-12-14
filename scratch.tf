@@ -1,0 +1,3 @@
+locals {
+    scratch   =    "badly formatted"
+}
