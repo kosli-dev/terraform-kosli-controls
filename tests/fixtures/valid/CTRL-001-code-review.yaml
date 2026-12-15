@@ -1,0 +1,14 @@
+identifier: CTRL-001
+name: Code Review
+description: |-
+  First paragraph of a fixture description.
+
+  Second paragraph, after one blank line.
+
+  Third paragraph.
+links:
+  runbook: https://example.com/runbook
+tags:
+  colour: red
+  size: small
+  control-id: "1.10"
