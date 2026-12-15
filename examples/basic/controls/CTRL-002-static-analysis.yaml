@@ -1,0 +1,6 @@
+identifier: CTRL-002
+name: Static Analysis
+description: Every build runs static analysis, and a finding of high severity fails the build.
+tags:
+  lifecycle: build
+  control-id: "2.3"

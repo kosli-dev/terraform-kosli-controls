@@ -11,6 +11,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # The release workflow calls this one, so a tag is checked exactly as a pull
+  # request is.
+  workflow_call:
 
 concurrency:
   # The event name keeps the weekly run and a push to main apart. Both are on

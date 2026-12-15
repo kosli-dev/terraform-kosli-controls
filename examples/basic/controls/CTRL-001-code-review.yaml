@@ -1,0 +1,13 @@
+identifier: CTRL-001
+name: Code Review
+# "|-" keeps the paragraphs and drops the final newline.
+description: |-
+  Every change to the main branch is reviewed by a second person before it is merged.
+
+  The reviewer is not the author. A change made in an emergency is reviewed within one working day.
+links:
+  runbook: https://example.com/runbooks/code-review
+tags:
+  lifecycle: build
+  # Quoted, so it stays the text 1.10. Without quotes YAML reads the number 1.1.
+  control-id: "1.10"
