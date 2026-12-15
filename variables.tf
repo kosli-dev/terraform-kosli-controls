@@ -14,7 +14,7 @@ variable "controls_dir" {
 }
 
 variable "controls" {
-  description = "Controls given inline, keyed by identifier. The identifier is the key, never a field. Merged with the controls loaded from `controls_dir`."
+  description = "Controls given inline, keyed by identifier. The identifier is the key, never a field. Merged with the controls loaded from `controls_dir`. An identifier must not appear both here and in a control file."
   type = map(object({
     name        = string
     description = optional(string)

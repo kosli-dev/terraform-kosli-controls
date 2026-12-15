@@ -1,8 +1,8 @@
 # Plan-only tests against a mocked provider. They need no Kosli token.
 #
-# One rejected plan per check on the control files. `expect_failures` cannot
-# assert the text of an error, so the phase reports carry each message as
-# printed. The paths are relative to the repo root.
+# One rejected plan per check on the control files, and one bad case per
+# fixture: `expect_failures` cannot tell one check from another, or assert the
+# text of an error. The phase reports carry each message as printed. The paths are relative to the repo root.
 #
 # The file checks are preconditions on the `controls` output. The two checks on
 # the directory itself are validations on `controls_dir`.
@@ -99,24 +99,84 @@ run "rejects_missing_name" {
   expect_failures = [output.controls]
 }
 
-# A list, a file that does not parse, and a file with no document.
-run "rejects_file_that_is_not_a_mapping" {
+run "rejects_file_that_is_a_list" {
   command = plan
 
   variables {
-    controls_dir = "tests/fixtures/not-a-mapping"
+    controls_dir = "tests/fixtures/file-is-a-list"
   }
 
   expect_failures = [output.controls]
 }
 
-# A description that is not a string, tags and links that are not mappings,
-# and a tag with no value or a boolean value.
-run "rejects_other_wrong_types" {
+# Without care in the loader, yamldecode would stop the plan with an error that
+# does not name the file.
+run "rejects_file_that_does_not_parse" {
   command = plan
 
   variables {
-    controls_dir = "tests/fixtures/wrong-types"
+    controls_dir = "tests/fixtures/file-does-not-parse"
+  }
+
+  expect_failures = [output.controls]
+}
+
+# A file with only comments decodes to null.
+run "rejects_file_with_no_document" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/file-has-no-document"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_non_string_description" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/description-number"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_tags_that_are_a_list" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/tags-list"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_links_that_are_a_string" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/links-string"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_tag_without_value" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/tag-without-value"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_boolean_tag" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/boolean-tag"
   }
 
   expect_failures = [output.controls]
