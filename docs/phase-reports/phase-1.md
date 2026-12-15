@@ -105,6 +105,10 @@ The first full review ran on this pull request. It raised four points.
 3. **`var.controls` has no default.** The spec's interface gives it `{}`. The original has none, and this phase copies without edits. Phase 2 needs the default: its runs `loads_yaml_and_yml` and `empty_directory` pass no inline map. The plan's phase 2 work list does not mention it. `nullable = false` on the four variables fits the same change.
 4. **The README shows the generated tables already.** `make docs` writes them whenever a variable or an output changes, and the drift check requires it. The stub text above them is unchanged.
 
+## Changed outside this phase
+
+[Pull request 5](https://github.com/kosli-dev/terraform-kosli-controls/pull/5) moved the pull request title check from `ci.yaml` to its own workflow, `pr.yaml`. This departs from the plan, which puts the check in `ci.yaml`. The reason: `ci.yaml` had to run on the `edited` event for the title check, and GitHub sends that event for a changed description too. Editing this pull request's description re-ran every test on an unchanged commit. The check is still named `Validate PR title`.
+
 ## What to know for later phases
 
 - The test file sets `test_common_tags`, `test_required_tag_keys` and `test_allowed_tag_values` in a file-level `variables` block. The module does not declare them. Terraform 1.10.5 and 1.17.3 both accept that without a warning.
