@@ -1,0 +1,48 @@
+name: PR Checks
+
+# Separate from ci.yaml on purpose. This workflow also runs on `edited`, so a
+# changed title is checked again. GitHub sends `edited` for a changed
+# description too, and in ci.yaml that re-ran every test on an unchanged commit.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  pr-title:
+    name: Validate PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+
+    steps:
+      - name: Check PR title follows Conventional Commit format
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+          requireScope: false
+          # The subject must not start with an uppercase letter.
+          subjectPattern: ^(?![A-Z][a-z]).+$
+          subjectPatternError: |
+            The subject (description) should start with a lowercase letter.
+            Example: "feat(loader): add yml support" (not "feat(loader): Add yml support")

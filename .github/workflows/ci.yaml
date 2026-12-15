@@ -5,8 +5,6 @@ name: CI
 on:
   pull_request:
     branches: [main]
-    # `edited` re-runs the title check when the title changes.
-    types: [opened, edited, reopened, synchronize]
   push:
     branches: [main]
 
@@ -106,36 +104,3 @@ jobs:
       # Plan-only against a mocked provider. Needs no Kosli token.
       - name: Test
         run: make test
-
-  pr-title:
-    name: Validate PR title
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      pull-requests: read
-
-    steps:
-      - name: Check PR title follows Conventional Commit format
-        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          types: |
-            feat
-            fix
-            docs
-            style
-            refactor
-            perf
-            test
-            build
-            ci
-            chore
-            revert
-          requireScope: false
-          # The subject must not start with an uppercase letter.
-          subjectPattern: ^(?![A-Z][a-z]).+$
-          subjectPatternError: |
-            The subject (description) should start with a lowercase letter.
-            Example: "feat(loader): add yml support" (not "feat(loader): Add yml support")
