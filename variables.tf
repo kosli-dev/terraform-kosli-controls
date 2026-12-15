@@ -1,11 +1,19 @@
+variable "controls_dir" {
+  description = "Directory of control files, one control per file. Only `*.yaml` and `*.yml` files at the top level are read; subdirectories are ignored. Pass an absolute path such as `\"$${path.module}/controls\"`, because a relative path resolves against the working directory, not against the calling module. Leave unset to manage only the inline `controls`."
+  type        = string
+  default     = null
+}
+
 variable "controls" {
-  description = "Controls to manage, keyed by identifier. The identifier is the key, never a field."
+  description = "Controls given inline, keyed by identifier. The identifier is the key, never a field. Merged with the controls loaded from `controls_dir`."
   type = map(object({
     name        = string
     description = optional(string)
     links       = optional(map(string), {})
     tags        = optional(map(string), {})
   }))
+  default  = {}
+  nullable = false
 
   # Same pattern the provider enforces, checked here so a bad key fails before
   # any resource is planned and the message names every offender at once.
@@ -52,16 +60,19 @@ variable "common_tags" {
   description = "Tags added to every control. A control's own tags win on a key clash."
   type        = map(string)
   default     = {}
+  nullable    = false
 }
 
 variable "required_tag_keys" {
   description = "Tag keys every control must carry, after common_tags are merged in."
   type        = list(string)
   default     = []
+  nullable    = false
 }
 
 variable "allowed_tag_values" {
   description = "Allowed values per tag key. A key listed here is checked only when a control carries it; use required_tag_keys to make it mandatory."
   type        = map(list(string))
   default     = {}
+  nullable    = false
 }

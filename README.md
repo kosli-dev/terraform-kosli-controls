@@ -37,15 +37,18 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_controls"></a> [controls](#input\_controls) | Controls to manage, keyed by identifier. The identifier is the key, never a field. | <pre>map(object({<br/>    name        = string<br/>    description = optional(string)<br/>    links       = optional(map(string), {})<br/>    tags        = optional(map(string), {})<br/>  }))</pre> | n/a | yes |
 | <a name="input_allowed_tag_values"></a> [allowed\_tag\_values](#input\_allowed\_tag\_values) | Allowed values per tag key. A key listed here is checked only when a control carries it; use required\_tag\_keys to make it mandatory. | `map(list(string))` | `{}` | no |
 | <a name="input_common_tags"></a> [common\_tags](#input\_common\_tags) | Tags added to every control. A control's own tags win on a key clash. | `map(string)` | `{}` | no |
+| <a name="input_controls"></a> [controls](#input\_controls) | Controls given inline, keyed by identifier. The identifier is the key, never a field. Merged with the controls loaded from `controls_dir`. | <pre>map(object({<br/>    name        = string<br/>    description = optional(string)<br/>    links       = optional(map(string), {})<br/>    tags        = optional(map(string), {})<br/>  }))</pre> | `{}` | no |
+| <a name="input_controls_dir"></a> [controls\_dir](#input\_controls\_dir) | Directory of control files, one control per file. Only `*.yaml` and `*.yml` files at the top level are read; subdirectories are ignored. Pass an absolute path such as `"${path.module}/controls"`, because a relative path resolves against the working directory, not against the calling module. Leave unset to manage only the inline `controls`. | `string` | `null` | no |
 | <a name="input_required_tag_keys"></a> [required\_tag\_keys](#input\_required\_tag\_keys) | Tag keys every control must carry, after common\_tags are merged in. | `list(string)` | `[]` | no |
 
 ## Outputs
 
 | Name | Description |
 | ---- | ----------- |
+| <a name="output_controls"></a> [controls](#output\_controls) | Every control this module manages, from files and from the inline map, keyed by identifier. Each has `name`, `description`, `links` and `tags` as written, before `common_tags` are merged in. |
+| <a name="output_files"></a> [files](#output\_files) | File name of each control loaded from `controls_dir`, keyed by identifier. Inline controls are not listed. |
 | <a name="output_identifiers"></a> [identifiers](#output\_identifiers) | Identifiers of every control this module manages, sorted. |
 | <a name="output_versions"></a> [versions](#output\_versions) | Control version in Kosli, keyed by identifier. Kosli increments it on every update. |
 <!-- END_TF_DOCS -->
