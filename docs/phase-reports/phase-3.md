@@ -6,8 +6,8 @@ Dec 15, 2026 · branch `phase-3-file-checks` · [pull request 7](https://github.
 
 Both exit checks pass.
 
-- `make check` is green on Terraform 1.17.3, and all 30 runs pass on 1.10.5 and 1.17.3, locally and in CI.
-- Each of the 18 rejected runs in `tests/checks.tftest.hcl` prints exactly one error, and the error names the file. The messages are under Every error message.
+- `make check` is green on Terraform 1.17.3, and all 31 runs pass on 1.10.5 and 1.17.3, locally and in CI.
+- Each of the 19 rejected runs in `tests/checks.tftest.hcl` prints exactly one error, and the error names the file. The messages are under Every error message.
 
 Every malformed control file now stops the plan with an error that names it. No file reaches a generic Terraform error.
 
@@ -132,14 +132,14 @@ Error: Missing expected failure
 Failure! 0 passed, 12 failed.
 ```
 
-Commit `7e3ce06` added the checks. Commit `f9bf9c6` split two bundled fixtures after review, which took the 12 runs to 18. After it, on 1.10.5 and 1.17.3:
+Commit `7e3ce06` added the checks. Commit `f9bf9c6` split two bundled fixtures after review, which took the 12 runs to 18. Commit `5866024` added a nineteenth, for a file with several YAML documents. After it, on 1.10.5 and 1.17.3:
 
 ```text
-tests/checks.tftest.hcl... pass      (18 runs)
+tests/checks.tftest.hcl... pass      (19 runs)
 tests/loader.tftest.hcl... pass      (6 runs)
 tests/module.tftest.hcl... pass      (6 runs)
 
-Success! 30 passed, 0 failed.
+Success! 31 passed, 0 failed.
 ```
 
 ## What the module checks now
@@ -148,7 +148,7 @@ Seven preconditions on the `controls` output, and one validation on `controls_di
 
 | Check | Catches | Run |
 | --- | --- | --- |
-| Not a YAML mapping | A list, a file that does not parse, a file with no document | `rejects_file_that_is_a_list`, `rejects_file_that_does_not_parse`, `rejects_file_with_no_document` |
+| Not a YAML mapping | A list, a file that does not parse, a file with no document, a file with several documents | `rejects_file_that_is_a_list`, `rejects_file_that_does_not_parse`, `rejects_file_with_no_document`, `rejects_file_with_several_documents` |
 | Unknown top-level key | Any key other than `identifier`, `name`, `description`, `links`, `tags` | `rejects_unknown_key` |
 | No identifier | `identifier` absent, empty of value, or not a string | `rejects_missing_identifier`, `rejects_when_no_file_is_valid` |
 | No name | `name` absent, empty of value, or not a string | `rejects_missing_name` |
@@ -287,6 +287,21 @@ Control files without an identifier: CTRL-001-code-review.yaml,
 CTRL-002-sast.yml. Each file needs a top-level `identifier` that is a string.
 ```
 
+## A file with several documents
+
+Dan asked after the review what a multi-document file does. `yamldecode` refuses a file with more than one document, so the loader treats it as a file that does not parse. Neither control loads, and nothing is dropped silently. A file with one document and a leading `---` loads normally.
+
+Commit `5866024` pins this with `rejects_file_with_several_documents` and says it in the message. The run passed as soon as it was written, because the check already existed. Against the phase 2 loader it fails with `Call to function "yamldecode" failed: on line 2, column 1: unexpected extra content after value.` The message now printed:
+
+```text
+Control files that are not a YAML mapping: controls.yaml. Each file must hold
+one control as a mapping with the keys identifier, name, description, links,
+tags. A file that is empty, does not parse as YAML, or holds several
+documents separated by `---` is listed here too: one control per file.
+```
+
+The three other messages for this check, under Every error message, were captured before this change and end with the older sentence.
+
 ## Claude review
 
 | Finding | What was done |
@@ -299,7 +314,7 @@ CTRL-002-sast.yml. Each file needs a top-level `identifier` that is a string.
 1. **Placement 3, not 1.** The spec's sentence "The file checks run as `lifecycle.precondition` on `kosli_control.this`" is out of date. The spec should say they are preconditions on the `controls` output.
 2. **Placement 2 is not a real fallback.** See The spike.
 3. **An empty or missing directory is rejected.** The test map's `empty_directory`, 0 controls, became `rejects_empty_directory`. This one check is a `validation` on `controls_dir`, because it needs only the variable. It calls `fileset()` itself for the same reason placement 2 fails.
-4. **Ten runs beyond the test map.** The map lists 8 runs for phase 3. The extra ones cover the directory check (2), a file that is not a mapping (3), and other wrong types (5): a description, `tags` as a list, `links` as a string, a tag with no value, a boolean tag. Without those checks a total loader would have dropped such values silently.
+4. **Eleven runs beyond the test map.** The map lists 8 runs for phase 3. The extra ones cover the directory check (2), a file that is not a mapping (4), and other wrong types (5): a description, `tags` as a list, `links` as a string, a tag with no value, a boolean tag. Without those checks a total loader would have dropped such values silently.
 5. **`identifier` and `name` must be strings.** The spec's non-string check covers tags and links only. An unquoted `identifier: 1.10` would otherwise become the control `1.1`.
 6. **The duplicate checks are two checks, not one.** A file-and-file clash and a file-and-inline clash get separate messages, so each can say what to do.
 
