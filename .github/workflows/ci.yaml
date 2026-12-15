@@ -99,12 +99,13 @@ jobs:
       - name: Init
         run: make init
 
+      # Before the tests, so a failing run still shows what it ran on.
+      - name: Show Terraform and provider versions
+        run: terraform version
+
       # Plan-only against a mocked provider. Needs no Kosli token.
       - name: Test
         run: make test
-
-      - name: Show Terraform and provider versions
-        run: terraform version
 
   pr-title:
     name: Validate PR title
