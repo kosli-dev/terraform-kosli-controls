@@ -6,7 +6,7 @@ Dec 15, 2026 · branch `phase-4-rules` · [pull request 8](https://github.com/ko
 
 Both exit checks pass.
 
-- All 43 runs pass on Terraform 1.10.5 and 1.17.3, locally and in CI. That is the whole test map up to phase 4, plus the runs added along the way.
+- All 48 runs pass on Terraform 1.10.5 and 1.17.3, locally and in CI. That is the whole test map up to phase 4, plus the runs added along the way.
 - The inputs and outputs match the spec's Module interface table, name for name and default for default. See Interface against the spec.
 
 Every control is now held to the same rules, whether it comes from a file or from the inline map. All checks are preconditions on the `controls` output, except the one on `controls_dir` itself.
@@ -30,15 +30,15 @@ Commit `b1743b4` added `tests/rules.tftest.hcl` and its fixtures, and moved the 
 
 **The plan asked whether the provider already rejects a bad identifier from a file. It does.** Before the work, `rejects_file_bad_identifier` printed the provider's own `Error: Invalid Attribute Value Match`. The provider's validation runs even when the provider is mocked. Its message names the identifier but not the file.
 
-Commit `c414979` added the work. After it and the review fixes, on 1.10.5 and 1.17.3:
+Commit `c414979` added the work. After it, the review fixes and the two checks under Rules taken from the Kosli server, on 1.10.5 and 1.17.3:
 
 ```text
 tests/checks.tftest.hcl... pass      (19 runs)
 tests/loader.tftest.hcl... pass      (6 runs)
 tests/module.tftest.hcl... pass      (7 runs)
-tests/rules.tftest.hcl... pass       (11 runs)
+tests/rules.tftest.hcl... pass       (16 runs)
 
-Success! 43 passed, 0 failed.
+Success! 48 passed, 0 failed.
 ```
 
 ## What changed
@@ -55,10 +55,19 @@ Success! 43 passed, 0 failed.
 Captured with `terraform test` on a temporary copy of the runs with `expect_failures` removed. Each run prints exactly one error. The source location lines are cut.
 
 ```text
+  run "rejects_bad_common_tag_key"
+Error: Module output value precondition failed
+Invalid tag keys: common_tags has 'managed by'. A tag key must start with a
+letter or number and contain only letters, numbers, '.', '-', '_' and '~'.
   run "rejects_bad_identifier"
 Error: Module output value precondition failed
 Invalid control identifiers: -CTRL-998. An identifier must start with a
 letter or number and contain only letters, numbers, '.', '-', '_' and '~'.
+  run "rejects_case_duplicate_file_and_inline"
+Error: Module output value precondition failed
+Identifiers that differ only in case: CTRL-001 (CTRL-001-code-review.yaml)
+and ctrl-001. Kosli compares identifiers without regard to case, so these
+would be the same control.
   run "rejects_disallowed_tag_value"
 Error: Module output value precondition failed
 Tag values not allowed: CTRL-998 has colour = 'blue', allowed: red, green.
@@ -70,6 +79,11 @@ Error: Module output value precondition failed
 Invalid control identifiers: -CTRL-001 (CTRL-001-leading-hyphen.yaml). An
 identifier must start with a letter or number and contain only letters,
 numbers, '.', '-', '_' and '~'.
+  run "rejects_file_bad_tag_key"
+Error: Module output value precondition failed
+Invalid tag keys: CTRL-001 (CTRL-001-code-review.yaml) has 'review board'. A
+tag key must start with a letter or number and contain only letters, numbers,
+'.', '-', '_' and '~'.
   run "rejects_file_disallowed_tag_value"
 Error: Module output value precondition failed
 Tag values not allowed: CTRL-001 (CTRL-001-blue.yaml) has colour = 'blue',
@@ -85,6 +99,15 @@ Error: Module output value precondition failed
 Control files whose name does not start with the identifier and a hyphen:
 code-review.yaml (expected CTRL-001-...). This rule is on because
 require_filename_prefix is true.
+  run "rejects_identifiers_that_differ_only_in_case"
+Error: Module output value precondition failed
+Identifiers that differ only in case: CTRL-001 (CTRL-001-code-review.yaml)
+and ctrl-001 (ctrl-001-peer-review.yaml). Kosli compares identifiers without
+regard to case, so these would be the same control.
+  run "rejects_inline_bad_tag_key"
+Error: Module output value precondition failed
+Invalid tag keys: CTRL-998 has 'review board'. A tag key must start with a
+letter or number and contain only letters, numbers, '.', '-', '_' and '~'.
   run "rejects_inline_missing_description"
 Error: Module output value precondition failed
 Controls without a description: CTRL-998. This rule is on because
@@ -100,6 +123,24 @@ Missing required tags: CTRL-998 has no 'size'.
 Error: Module output value precondition failed
 Controls with an empty name: CTRL-998.
 ```
+
+## Rules taken from the Kosli server
+
+Dan asked whether the module enforces anything the server would allow. The server's rules for a control were read from its source and compared.
+
+| Rule | Module | Server |
+| --- | --- | --- |
+| Identifier's first character | Letter or number | Also `-`, `.`, `_`, `~`. The provider enforces the stricter rule itself, so the module only repeats it. |
+| Empty name | Rejected, also a name of only spaces | Accepted on create, rejected on update |
+| Identifier longer than 256 characters | Not checked | Rejected |
+| Identifiers that differ only in case | **Rejected, new** | The same control |
+| Tag key outside the entity-name pattern | **Rejected, new** | Rejected |
+| Link value that is not a URL | Not checked | Rejected |
+| HTML tags or control characters in name or description | Not checked | Rejected |
+
+Dan chose to add the two marked new. Five runs were written first and failed with a missing expected failure: `rejects_identifiers_that_differ_only_in_case`, `rejects_case_duplicate_file_and_inline`, `rejects_file_bad_tag_key`, `rejects_inline_bad_tag_key` and `rejects_bad_common_tag_key`. The tag key rule also covers `common_tags`.
+
+Two server behaviours could show as a change on every plan, and are for phase 6 to check against a real org. The server trims leading and trailing whitespace from name and description, so a description written with `|` instead of `|-` loses its final newline. It also strips a trailing `/` from a link URL.
 
 ## Interface against the spec
 
@@ -126,7 +167,7 @@ Outputs: `versions`, `identifiers`, `controls` and `files`, as the spec lists th
 
 1. **`optional_rules_default_off` is two runs.** A run has one `controls_dir`, and the plan names two fixtures. They are `filename_prefix_rule_default_off` and `description_rule_default_off`.
 2. **The passing run with both rules on uses a third fixture, `rules-met`.** The plan allowed that or a description on the second `valid` file. A loader run asserts that file has no description.
-3. **Four runs beyond the test map:** `rejects_file_empty_name`, `rejects_inline_missing_description`, `tag_rules_default_off` and `rejects_null_name`.
+3. **Nine runs beyond the test map:** `rejects_file_empty_name`, `rejects_inline_missing_description`, `tag_rules_default_off`, `rejects_null_name`, and the five under Rules taken from the Kosli server.
 4. **The `for_each` filter.** The plan does not mention it. See What changed.
 5. **The phase 1 runs have exactly the one edit the plan allows**, the `expect_failures` target. `rejects_null_name` is a new run in the same file.
 
