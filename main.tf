@@ -106,7 +106,7 @@ locals {
     bad_identifiers = [
       for id, c in local.controls : local.control_labels[id] if !can(regex(local.identifier_pattern, id))
     ]
-    empty_names = [for id, c in local.controls : local.control_labels[id] if trimspace(c.name) == ""]
+    empty_names = [for id, c in local.controls : local.control_labels[id] if trimspace(coalesce(c.name, " ")) == ""]
     missing_tags = flatten([
       for id, tags in local.effective_tags : [
         for k in var.required_tag_keys : "${local.control_labels[id]} has no '${k}'" if !contains(keys(tags), k)
@@ -132,10 +132,13 @@ locals {
 }
 
 resource "kosli_control" "this" {
-  # A control with a bad identifier is left out here. The plan is rejected for
-  # it by a precondition on the controls output, with a message that names
-  # every offender. Planning it as well would add the provider's own error.
-  for_each = { for id, c in local.controls : id => c if can(regex(local.identifier_pattern, id)) }
+  # A control with a bad identifier or a null name is left out here. The plan
+  # is rejected for it by a precondition on the controls output, with a message
+  # that names every offender. Planning it as well would add the provider's own
+  # error for the same problem.
+  for_each = {
+    for id, c in local.controls : id => c if can(regex(local.identifier_pattern, id)) && c.name != null
+  }
 
   identifier  = each.key
   name        = each.value.name
