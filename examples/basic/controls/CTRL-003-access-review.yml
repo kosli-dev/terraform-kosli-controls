@@ -1,0 +1,11 @@
+identifier: CTRL-003
+name: Access Review
+description: |-
+  Access to production is reviewed every quarter.
+
+  Access that is no longer needed is removed within five working days of the review.
+links:
+  policy: https://example.com/policies/access
+  evidence: https://example.com/evidence/access-reviews
+tags:
+  lifecycle: ongoing
