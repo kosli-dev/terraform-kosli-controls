@@ -179,7 +179,8 @@ jobs:
             the commands and the layout, and check the PR against it. You cannot run
             Terraform here. CI runs fmt, validate, tflint, the terraform-docs drift check
             and `terraform test`, so do not report what those would catch. Review what
-            they cannot judge.
+            they cannot judge. Do not say that you did not run these checks or that
+            you only read the diff: the reader knows, and CI reports their result.
 
             ## Phase 1: Module design
 
@@ -257,6 +258,11 @@ jobs:
             You are following up on an existing review of PR #${{ github.event.pull_request.number }}
             in ${{ github.repository }}, a public Terraform module. New commits were pushed:
             BEFORE=${{ github.event.before }}  AFTER=${{ github.event.after }}
+
+            You cannot run Terraform here. CI runs fmt, validate, tflint, the
+            terraform-docs drift check and `terraform test` on every push. Do not say
+            that you did not run these checks or that you only read the diff: the
+            reader knows, and CI reports their result.
 
             Scope rules — follow these strictly:
             - Review ONLY the lines changed in `git diff BEFORE..AFTER`. If BEFORE is not
