@@ -1,0 +1,22 @@
+# Changelog
+
+Notable changes to this module. Versions follow [Semantic Versioning](https://semver.org).
+
+## 0.1.0
+
+First release.
+
+### Added
+
+- Controls are loaded from a directory of YAML files, one control per file, through `controls_dir`. Both `*.yaml` and `*.yml` are read, at the top level of the directory only.
+- Controls can be given inline through `controls`, and are merged with the files.
+- `common_tags` adds tags to every control. `required_tag_keys` and `allowed_tag_values` set tag rules.
+- `require_filename_prefix` and `require_description` are optional rules, off by default.
+- Every control file and every control is checked at plan time. Each error lists every offending file or control. The README lists the checks.
+- Outputs `versions`, `identifiers`, `controls` and `files`.
+- `examples/basic`, with three controls.
+
+### Requirements
+
+- Terraform 1.10 or later.
+- Provider `kosli-dev/kosli` 0.14 or later.
