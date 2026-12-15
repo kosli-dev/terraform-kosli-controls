@@ -20,7 +20,7 @@ output "controls" {
 
   precondition {
     condition     = length(local.file_problems.not_a_mapping) == 0
-    error_message = "Control files that are not a YAML mapping: ${join(", ", local.file_problems.not_a_mapping)}. Each file must hold one control as a mapping with the keys ${join(", ", local.control_file_keys)}. A file that is empty or does not parse as YAML is listed here too."
+    error_message = "Control files that are not a YAML mapping: ${join(", ", local.file_problems.not_a_mapping)}. Each file must hold one control as a mapping with the keys ${join(", ", local.control_file_keys)}. A file that is empty, does not parse as YAML, or holds several documents separated by `---` is listed here too: one control per file."
   }
 
   precondition {

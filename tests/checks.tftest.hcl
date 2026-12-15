@@ -132,6 +132,18 @@ run "rejects_file_with_no_document" {
   expect_failures = [output.controls]
 }
 
+# One control per file. Two documents separated by `---` must not load, and
+# must not load only the first.
+run "rejects_file_with_several_documents" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/file-with-several-documents"
+  }
+
+  expect_failures = [output.controls]
+}
+
 run "rejects_non_string_description" {
   command = plan
 
