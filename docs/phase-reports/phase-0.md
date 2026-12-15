@@ -13,7 +13,7 @@ The repo has no module code yet: `main.tf`, `variables.tf` and `outputs.tf` are 
 
 ## Before this phase
 
-[Pull request 2](https://github.com/kosli-dev/terraform-kosli-controls/pull/2) added Claude review on pull requests and on demand, and merged first. It was not in the plan. This branch was then rebased onto `main` and force-pushed once, at Dan's request. The commit SHAs in this report are the ones after the rebase. The CI run linked under Red CI on bad formatting ran on the commit before the rebase.
+[Pull request 2](https://github.com/kosli-dev/terraform-kosli-controls/pull/2) added Claude review on pull requests and on demand, and merged first. It was not in the plan. [Pull request 3](https://github.com/kosli-dev/terraform-kosli-controls/pull/3) then changed the follow-up review to write one summary comment. This branch was rebased onto `main` and force-pushed after each of the two, at Dan's request. The commit SHAs in this report are the ones after the rebase. The CI run linked under Red CI on bad formatting ran on the commit before the rebase.
 
 ## Not done, and who does it
 
@@ -65,7 +65,7 @@ Success! 1 passed, 0 failed.
 
 ## Red CI on bad formatting
 
-Commit `c20825e` added `scratch.tf` with bad indentation. [Run 49326117417](https://github.com/kosli-dev/terraform-kosli-controls/actions/runs/49326117417) failed in the job `Format, validate, lint, docs`:
+Commit `21e70b6` added `scratch.tf` with bad indentation. [Run 49326117417](https://github.com/kosli-dev/terraform-kosli-controls/actions/runs/49326117417) failed in the job `Format, validate, lint, docs`:
 
 ```text
 terraform fmt -check -diff -recursive
@@ -80,7 +80,11 @@ scratch.tf
 make: *** [Makefile:13: fmt-check] Error 3
 ```
 
-Commit `bc5a216` reverts it. Both commits stay in the branch history. A squash merge leaves neither on `main`.
+Commit `bdbae1b` reverts it. Both commits stay in the branch history. A squash merge leaves neither on `main`.
+
+## Review fix
+
+The Claude follow-up review on this pull request found one problem. The step that prints the Terraform and provider versions ran after the tests, so a failing test run printed no versions. Commit `cd17470` moves the step to before the tests.
 
 ## Where this differs from the plan
 
