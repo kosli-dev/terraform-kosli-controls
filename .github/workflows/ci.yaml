@@ -13,7 +13,9 @@ on:
     branches: [main]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # The event name keeps the weekly run and a push to main apart. Both are on
+  # refs/heads/main, and one would otherwise cancel the other.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -134,6 +136,20 @@ jobs:
       # Before the tests, so a failing run still shows what it ran on.
       - name: Show Terraform and provider versions
         run: terraform version
+
+      # Without this, a pin that stopped applying would leave the floor jobs
+      # testing the newest provider and still passing.
+      - name: Check the floor provider was installed
+        if: matrix.provider == 'floor'
+        run: |
+          set -euo pipefail
+          want="$(sed -nE 's/^[[:space:]]+version[[:space:]]*=[[:space:]]*"([0-9.]+)"[[:space:]]*$/\1/p' versions_override.tf)"
+          got="$(terraform version -json | jq -r '.provider_selections["registry.terraform.io/kosli-dev/kosli"]')"
+          if [[ -z "$want" || "$got" != "$want" ]]; then
+            echo "Expected kosli-dev/kosli '${want}', got '${got}'" >&2
+            exit 1
+          fi
+          echo "kosli-dev/kosli ${got} is installed"
 
       # Plan-only against a mocked provider. Needs no Kosli token.
       - name: Test
