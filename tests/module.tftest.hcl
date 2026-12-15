@@ -67,6 +67,29 @@ run "module_plans_controls" {
   }
 }
 
+# The required keys are checked after common_tags are merged in, so a key that
+# only common_tags supplies satisfies the rule.
+run "required_tag_from_common_tags" {
+  command = plan
+
+  variables {
+    controls = {
+      "CTRL-998" = {
+        name = "Size from common_tags"
+        tags = { colour = "red" }
+      }
+    }
+    common_tags        = { size = "small" }
+    required_tag_keys  = var.test_required_tag_keys
+    allowed_tag_values = var.test_allowed_tag_values
+  }
+
+  assert {
+    condition     = kosli_control.this["CTRL-998"].tags["size"] == "small"
+    error_message = "A required tag supplied by common_tags must satisfy the rule and reach the control."
+  }
+}
+
 run "rejects_disallowed_tag_value" {
   command = plan
 
