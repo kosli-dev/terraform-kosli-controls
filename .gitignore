@@ -1,3 +1,36 @@
 # Internal planning docs. They name a customer and this repo is public.
 docs/spec.md
 docs/implementation-plan.md
+
+# Terraform working directory
+.terraform/
+
+# A module does not pin provider versions for its callers, so it commits no lock file
+.terraform.lock.hcl
+
+# State. The module has none of its own; this guards against a stray local run
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+
+# Plan files
+tfplan
+*.tfplan
+
+# Variable files can hold secrets
+*.tfvars
+*.tfvars.json
+
+# Local overrides
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Local environment (KOSLI_API_TOKEN, KOSLI_ORG)
+.env
+.envrc
