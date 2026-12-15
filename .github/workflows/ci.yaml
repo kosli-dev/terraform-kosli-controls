@@ -3,6 +3,10 @@ name: CI
 # No path filters: every job here can be a required check on main, and a
 # required check that never runs blocks the pull request.
 on:
+  # Weekly, so a new provider or Terraform release that breaks the module is
+  # seen without waiting for the next pull request. Mondays at 06:00 UTC.
+  schedule:
+    - cron: "0 6 * * 1"
   pull_request:
     branches: [main]
   push:
@@ -75,7 +79,7 @@ jobs:
         run: make docs-check
 
   test:
-    name: Test (Terraform ${{ matrix.terraform }})
+    name: Test (Terraform ${{ matrix.terraform }}, provider ${{ matrix.provider }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -83,6 +87,9 @@ jobs:
       matrix:
         # The stated minimum, and the newest release.
         terraform: ["1.10.x", "latest"]
+        # "floor" is the lowest kosli-dev/kosli version that versions.tf allows.
+        # "latest" is the newest release, which is what a plain init installs.
+        provider: ["floor", "latest"]
 
     steps:
       - name: Checkout code
@@ -93,6 +100,33 @@ jobs:
         with:
           terraform_version: ${{ matrix.terraform }}
           terraform_wrapper: false
+
+      # Reads the floor from versions.tf, so raising it there is the only edit.
+      # An override file pins the provider for this job without touching the
+      # module. The tests are plan-only against a mocked provider, so this
+      # proves the oldest provider's schema accepts what the module sends. It
+      # does not prove what that provider does at apply.
+      - name: Pin the provider to the floor
+        if: matrix.provider == 'floor'
+        run: |
+          set -euo pipefail
+          floor="$(sed -nE 's/^[[:space:]]+version[[:space:]]*=[[:space:]]*">=[[:space:]]*([0-9]+(\.[0-9]+){1,2})"[[:space:]]*$/\1/p' versions.tf)"
+          if [[ -z "$floor" || "$floor" == *$'\n'* ]]; then
+            echo "Could not read one '>= x.y' provider constraint from versions.tf" >&2
+            exit 1
+          fi
+          if [[ "$floor" != *.*.* ]]; then floor="${floor}.0"; fi
+          echo "Pinning kosli-dev/kosli to ${floor}"
+          cat > versions_override.tf <<EOF
+          terraform {
+            required_providers {
+              kosli = {
+                source  = "kosli-dev/kosli"
+                version = "${floor}"
+              }
+            }
+          }
+          EOF
 
       - name: Init
         run: make init
