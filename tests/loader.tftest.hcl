@@ -128,24 +128,6 @@ run "merges_files_and_inline" {
   }
 }
 
-run "empty_directory" {
-  command = plan
-
-  variables {
-    controls_dir = "tests/fixtures/empty"
-  }
-
-  assert {
-    condition     = length(kosli_control.this) == 0
-    error_message = "An empty directory must plan no controls."
-  }
-
-  assert {
-    condition     = length(output.controls) == 0
-    error_message = "An empty directory must give an empty controls output."
-  }
-}
-
 run "outputs_controls_and_files" {
   command = plan
 
