@@ -1,0 +1,5 @@
+identifier: CTRL-001
+name: Disallowed Colour
+tags:
+  colour: blue
+  size: small

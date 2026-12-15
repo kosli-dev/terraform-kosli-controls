@@ -105,7 +105,7 @@ run "rejects_disallowed_tag_value" {
     allowed_tag_values = var.test_allowed_tag_values
   }
 
-  expect_failures = [var.controls]
+  expect_failures = [output.controls]
 }
 
 run "rejects_missing_required_tag" {
@@ -123,7 +123,7 @@ run "rejects_missing_required_tag" {
     allowed_tag_values = var.test_allowed_tag_values
   }
 
-  expect_failures = [var.controls]
+  expect_failures = [output.controls]
 }
 
 run "rejects_bad_identifier" {
@@ -141,7 +141,7 @@ run "rejects_bad_identifier" {
     allowed_tag_values = var.test_allowed_tag_values
   }
 
-  expect_failures = [var.controls]
+  expect_failures = [output.controls]
 }
 
 # A name of only spaces counts as empty.
@@ -160,5 +160,5 @@ run "rejects_empty_name" {
     allowed_tag_values = var.test_allowed_tag_values
   }
 
-  expect_failures = [var.controls]
+  expect_failures = [output.controls]
 }
