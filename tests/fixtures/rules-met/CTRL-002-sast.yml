@@ -1,0 +1,3 @@
+identifier: CTRL-002
+name: Static Analysis
+description: Every build runs static analysis.

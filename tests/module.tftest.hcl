@@ -105,7 +105,7 @@ run "rejects_disallowed_tag_value" {
     allowed_tag_values = var.test_allowed_tag_values
   }
 
-  expect_failures = [var.controls]
+  expect_failures = [output.controls]
 }
 
 run "rejects_missing_required_tag" {
@@ -123,7 +123,7 @@ run "rejects_missing_required_tag" {
     allowed_tag_values = var.test_allowed_tag_values
   }
 
-  expect_failures = [var.controls]
+  expect_failures = [output.controls]
 }
 
 run "rejects_bad_identifier" {
@@ -141,7 +141,7 @@ run "rejects_bad_identifier" {
     allowed_tag_values = var.test_allowed_tag_values
   }
 
-  expect_failures = [var.controls]
+  expect_failures = [output.controls]
 }
 
 # A name of only spaces counts as empty.
@@ -160,5 +160,25 @@ run "rejects_empty_name" {
     allowed_tag_values = var.test_allowed_tag_values
   }
 
-  expect_failures = [var.controls]
+  expect_failures = [output.controls]
+}
+
+# An explicit null passes the type check, because Terraform accepts null for a
+# required attribute. It counts as an empty name.
+run "rejects_null_name" {
+  command = plan
+
+  variables {
+    controls = {
+      "CTRL-998" = {
+        name = null
+        tags = { colour = "red", size = "small" }
+      }
+    }
+    common_tags        = var.test_common_tags
+    required_tag_keys  = var.test_required_tag_keys
+    allowed_tag_values = var.test_allowed_tag_values
+  }
+
+  expect_failures = [output.controls]
 }
