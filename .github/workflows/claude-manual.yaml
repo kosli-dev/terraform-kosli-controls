@@ -1,0 +1,72 @@
+# Claude on demand: mention @claude in a comment on a pull request.
+# Read-only on the code. It answers in comments and does not push commits.
+#
+# Only org members, collaborators and the repo owner can trigger it. The repo is
+# public, and without this anyone could spend the review budget with a comment.
+
+name: Claude (on-demand)
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  claude:
+    # Only fire on PR comments (issue_comment also fires on plain issues)
+    # that mention @claude and come from someone with a role on the repo.
+    if: >-
+      contains(github.event.comment.body, '@claude') &&
+      (github.event.issue.pull_request || github.event.pull_request) &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # full history so re-reviews can diff since the last comment
+
+      # Model IDs come from the org variables CLAUDE_OPUS_MODEL and CLAUDE_SONNET_MODEL,
+      # with pinned fallbacks. They are checked to be bare model IDs, so a variable can
+      # change the model but cannot add other flags to claude_args.
+      - name: Resolve Claude models
+        id: models
+        env:
+          OPUS: ${{ vars.CLAUDE_OPUS_MODEL || 'claude-opus-5-5' }}
+          SONNET: ${{ vars.CLAUDE_SONNET_MODEL || 'claude-sonnet-5-5' }}
+        run: |
+          set -euo pipefail
+          for m in "$OPUS" "$SONNET"; do
+            if [[ ! "$m" =~ ^claude-[a-z0-9-]+$ ]]; then
+              echo "::error::Not a Claude model ID: '$m'. Check the CLAUDE_OPUS_MODEL and CLAUDE_SONNET_MODEL variables."
+              exit 1
+            fi
+          done
+          echo "opus=$OPUS" >> "$GITHUB_OUTPUT"
+          echo "sonnet=$SONNET" >> "$GITHUB_OUTPUT"
+          echo "Claude models: opus=$OPUS sonnet=$SONNET" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Claude
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        with:
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_service_account_id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          track_progress: true
+          use_sticky_comment: true
+          claude_args: >-
+            --model ${{ steps.models.outputs.sonnet }}
+            --max-turns 40
+            --max-budget-usd 3
+            --append-system-prompt "This repo is a public Terraform module published on the Terraform Registry. Its inputs, outputs and resource addresses are a public interface for other people's configurations. Read CLAUDE.md in the repo root if it exists. You cannot run Terraform here. Never write a secret or a customer name in a comment."
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Read,Grep,Glob"

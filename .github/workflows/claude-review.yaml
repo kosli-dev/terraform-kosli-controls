@@ -1,0 +1,285 @@
+# Automated pull request review by Claude (anthropics/claude-code-action).
+# Authenticates with workload identity federation, through the org variables
+# ANTHROPIC_FEDERATION_RULE_ID, ANTHROPIC_ORGANIZATION_ID and
+# ANTHROPIC_SERVICE_ACCOUNT_ID. It needs no secret.
+#
+# - Pull requests from Dependabot and the CI bots:
+#   reviews the upgrade for breaking changes and for what it does to module callers.
+# - All other pull requests:
+#   a full Terraform module review when opened, then a follow-up on each push
+#   that looks only at the new commits.
+#
+# Pull requests from forks are skipped: they get no OIDC token, so the review
+# could not authenticate.
+
+name: Claude PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  review-dependency-updates:
+    if: >-
+      contains(fromJSON('["dependabot[bot]", "ci-signed-commit-bot[bot]", "github-actions[bot]"]'), github.actor) &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Model IDs come from the org variables CLAUDE_OPUS_MODEL and CLAUDE_SONNET_MODEL,
+      # with pinned fallbacks. They are checked to be bare model IDs, so a variable can
+      # change the model but cannot add other flags to claude_args.
+      - name: Resolve Claude models
+        id: models
+        env:
+          OPUS: ${{ vars.CLAUDE_OPUS_MODEL || 'claude-opus-5-5' }}
+          SONNET: ${{ vars.CLAUDE_SONNET_MODEL || 'claude-sonnet-5-5' }}
+        run: |
+          set -euo pipefail
+          for m in "$OPUS" "$SONNET"; do
+            if [[ ! "$m" =~ ^claude-[a-z0-9-]+$ ]]; then
+              echo "::error::Not a Claude model ID: '$m'. Check the CLAUDE_OPUS_MODEL and CLAUDE_SONNET_MODEL variables."
+              exit 1
+            fi
+          done
+          echo "opus=$OPUS" >> "$GITHUB_OUTPUT"
+          echo "sonnet=$SONNET" >> "$GITHUB_OUTPUT"
+          echo "Claude models: opus=$OPUS sonnet=$SONNET" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Claude review (dependency updates)
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_service_account_id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          track_progress: true
+          use_sticky_comment: true
+          allowed_bots: 'ci-signed-commit-bot[bot], dependabot[bot], github-actions[bot]'
+          claude_args: |
+            --max-turns 40
+            --max-budget-usd 5
+            --model ${{ steps.models.outputs.opus }}
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob"
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            This repo is a Terraform module published on the Terraform Registry. This PR
+            updates dependencies. They are of two kinds: GitHub Actions and CI tool
+            versions in `.github/workflows/`, and the Terraform and provider version
+            constraints in `versions.tf` and under `examples/`. Please:
+
+            1. Identify which dependencies changed, and from which version to which.
+            2. For each one, consider changelogs, release notes and semver: look for
+               breaking changes, deprecations and behaviour changes that affect this repo.
+            3. For a GitHub Action: check that it stays pinned by a full commit SHA with
+               the version in a trailing comment, and that the inputs this repo passes
+               still exist in the new version.
+            4. For a CI tool version (Terraform, tflint, terraform-docs): check that every
+               place stating the version changed together, including any checksum, and say
+               whether the new version could change lint results or generated README tables.
+            5. For a Terraform or provider constraint: a module's constraints bind every
+               caller. Flag a raised minimum as a breaking change for callers, flag any
+               upper bound or exact pin, and check the resources and attributes the module
+               uses against the new provider version.
+            6. Call out specific risks and suggest follow-up checks where needed.
+
+            Note: The PR branch is already checked out in the current working directory.
+            Focus on upgrade safety and actionable concerns; keep the review concise and scoped to this PR.
+
+            Use `gh pr comment --edit-last --create-if-none` for top-level feedback,
+            so the summary replaces the previous run's summary instead of stacking.
+            Use `mcp__github_inline_comment__create_inline_comment` to highlight specific code issues.
+            Only post GitHub comments - don't submit review text as messages.
+
+  review-general:
+    # Skip for Dependabot and CI bot PRs, for drafts and for forks
+    if: >-
+      !contains(fromJSON('["dependabot[bot]", "ci-signed-commit-bot[bot]", "github-actions[bot]"]'), github.actor) &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write   # needed for the summary comment (gh pr comment)
+      issues: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0     # full history so the follow-up step can diff before..after
+
+      # Model IDs come from the org variables CLAUDE_OPUS_MODEL and CLAUDE_SONNET_MODEL,
+      # with pinned fallbacks. They are checked to be bare model IDs, so a variable can
+      # change the model but cannot add other flags to claude_args.
+      - name: Resolve Claude models
+        id: models
+        env:
+          OPUS: ${{ vars.CLAUDE_OPUS_MODEL || 'claude-opus-5-5' }}
+          SONNET: ${{ vars.CLAUDE_SONNET_MODEL || 'claude-sonnet-5-5' }}
+        run: |
+          set -euo pipefail
+          for m in "$OPUS" "$SONNET"; do
+            if [[ ! "$m" =~ ^claude-[a-z0-9-]+$ ]]; then
+              echo "::error::Not a Claude model ID: '$m'. Check the CLAUDE_OPUS_MODEL and CLAUDE_SONNET_MODEL variables."
+              exit 1
+            fi
+          done
+          echo "opus=$OPUS" >> "$GITHUB_OUTPUT"
+          echo "sonnet=$SONNET" >> "$GITHUB_OUTPUT"
+          echo "Claude models: opus=$OPUS sonnet=$SONNET" >> "$GITHUB_STEP_SUMMARY"
+
+      # ── First review: full pass ──────────────────────────────────────────────
+      - name: Full review
+        if: github.event.action != 'synchronize'
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_service_account_id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          track_progress: true
+          use_sticky_comment: true
+          allowed_bots: 'kosli-ai-agent'
+          claude_args: |
+            --max-turns 40
+            --max-budget-usd 5
+            --model ${{ steps.models.outputs.opus }}
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Read,Grep,Glob"
+
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            This repo is a public Terraform module, published on the Terraform Registry.
+            Its users are other people's Terraform configurations, so the inputs, the
+            outputs and the resource addresses are a public interface.
+
+            If CLAUDE.md exists in the repo root, read it first for the working rules,
+            the commands and the layout, and check the PR against it. You cannot run
+            Terraform here. CI runs fmt, validate, tflint, the terraform-docs drift check
+            and `terraform test`, so do not report what those would catch. Review what
+            they cannot judge.
+
+            ## Phase 1: Module design
+
+            1. **Interface** – every variable has a precise `type` and a `description`,
+               and a `default` only where one is safe. Every output has a `description`.
+               Flag a renamed or removed input or output, a changed type or default, and
+               anything else that breaks existing callers. Say whether the change is noted
+               for callers (CHANGELOG or README) when those files exist.
+            2. **State addresses** – a change to a resource name, to a `for_each` key or
+               from `count` to `for_each` makes Terraform destroy and recreate for every
+               caller. Flag it, and ask for a `moved` block where one would work.
+               `for_each` keys must be known at plan time and stable.
+            3. **Module hygiene** – the standard module structure with files at the repo
+               root. No `provider` configuration block and no backend in the module.
+               Provider constraints are minimums (`>=`), with no upper bound or exact pin.
+               No hard-coded org, host or credential. Paths use `path.module`, not the
+               working directory.
+            4. **Version floor** – the module states a minimum Terraform version in
+               `versions.tf`. Flag any language feature or function behaviour that needs
+               a newer version than that minimum.
+
+            ## Phase 2: Code review
+
+            1. **Checks and error messages** – validations and preconditions stop the plan
+               (a `check` block only warns). Each message says what is wrong and names the
+               offending file or key. A bad input must reach a check, and must not crash
+               an earlier expression with a generic Terraform error.
+            2. **Edge cases in HCL** – null and empty collections, `try` or `can` that hide
+               a real error, `merge` precedence, duplicate keys, unknown values at plan
+               time, type conversion surprises (for example a YAML number where a string
+               is expected), and trailing newlines in strings sent to the provider.
+            3. **Tests** – tests in `tests/` are plan-only against `mock_provider`, and
+               need no token. Each behaviour the PR adds or changes has a `run` block. A
+               rejected plan uses `expect_failures` and names the right object. Flag
+               assertions that cannot fail, and behaviour with no test.
+            4. **Docs and examples** – the README, the examples and the variable
+               descriptions agree with the code. Examples are minimal and would plan.
+            5. **Workflows** – GitHub Actions are pinned by full commit SHA, permissions
+               are the least needed, no token is required for tests, and no untrusted
+               input is interpolated into a `run` script.
+            6. **Public repo** – no secrets, tokens, internal hostnames, or customer or
+               other third-party company names, in code, fixtures, comments or docs.
+            7. **Readability** – naming, structure of locals, and comments where a reader
+               needs the reason.
+
+            ## Phase 3: Acknowledge good work
+
+            Briefly note well-designed module patterns, good tests or thoughtful
+            improvements. Keep it to a few lines.
+
+            Note: The PR branch is already checked out in the current working directory.
+            Be concise and actionable. Report only what you are confident is a real
+            problem, and skip matters of preference. Prefer inline suggestions where
+            possible; add a short summary at the end.
+
+            Use `gh pr comment --edit-last --create-if-none` for top-level feedback,
+            so the summary replaces the previous run's summary instead of stacking.
+            Use `mcp__github_inline_comment__create_inline_comment` to highlight specific code issues.
+            Only post GitHub comments - don't submit review text as messages.
+
+      # ── Follow-up on pushes: only the delta and existing findings ────────────
+      - name: Follow-up review (new commits only)
+        if: github.event.action == 'synchronize'
+        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_service_account_id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          track_progress: true
+          use_sticky_comment: true
+          allowed_bots: 'kosli-ai-agent'
+          prompt: |
+            You are following up on an existing review of PR #${{ github.event.pull_request.number }}
+            in ${{ github.repository }}, a public Terraform module. New commits were pushed:
+            BEFORE=${{ github.event.before }}  AFTER=${{ github.event.after }}
+
+            Scope rules — follow these strictly:
+            - Review ONLY the lines changed in `git diff BEFORE..AFTER`. If BEFORE is not
+              reachable (force-push or rebase), fall back to `gh pr diff` but still only
+              examine hunks touched by the newest commits (`git log --oneline -n 20`).
+            - Do NOT re-review unchanged code and do NOT look for new issues in files or
+              regions these commits did not touch.
+
+            Steps:
+            1. Fetch the existing review comments on this PR (gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments
+               and gh pr view --comments). Collect every finding previously raised by Claude.
+            2. For each previous finding whose location is touched by the new commits, decide:
+               resolved / partially addressed / not addressed. Do not repeat the original finding
+               text — just state the status and, if still open, one sentence on what's missing.
+            3. Within the changed lines only, flag anything that would be a bug, a breaking
+               change for module callers (an input, an output or a resource address), a
+               security issue, or a regression introduced by the fix itself. Post these as
+               inline comments. Skip style nits and anything that is a matter of preference.
+            4. Post ONE summary comment via `gh pr comment` listing the status of each previous
+               finding you evaluated and the count of any new inline comments. If every touched
+               finding is resolved and nothing new was found, say so in a single line.
+          claude_args: >-
+            --model ${{ steps.models.outputs.sonnet }}
+            --max-turns 40
+            --max-budget-usd 3
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh api:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Read,Grep,Glob"
