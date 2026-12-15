@@ -187,11 +187,13 @@ run "null_inputs_use_defaults" {
   command = plan
 
   variables {
-    controls_dir       = null
-    controls           = null
-    common_tags        = null
-    required_tag_keys  = null
-    allowed_tag_values = null
+    controls_dir            = null
+    controls                = null
+    common_tags             = null
+    required_tag_keys       = null
+    allowed_tag_values      = null
+    require_filename_prefix = null
+    require_description     = null
   }
 
   assert {

@@ -87,10 +87,55 @@ locals {
 
   # Every control this module manages, from files and from the inline map.
   controls = merge(local.file_controls, var.controls)
+
+  # The pattern the provider enforces on an identifier.
+  identifier_pattern = "^[a-zA-Z0-9][a-zA-Z0-9._~-]*$"
+
+  # How a message names a control: its identifier, and its file when it has one.
+  control_labels = {
+    for id, c in local.controls : id => (
+      contains(keys(local.loadable_files), id) && !contains(keys(var.controls), id) ? "${id} (${local.loadable_files[id]})" : id
+    )
+  }
+
+  # Each control's tags as the provider gets them, with common_tags merged in.
+  effective_tags = { for id, c in local.controls : id => merge(var.common_tags, c.tags) }
+
+  # One list per rule, over every control wherever it comes from.
+  control_problems = {
+    bad_identifiers = [
+      for id, c in local.controls : local.control_labels[id] if !can(regex(local.identifier_pattern, id))
+    ]
+    empty_names = [for id, c in local.controls : local.control_labels[id] if trimspace(c.name) == ""]
+    missing_tags = flatten([
+      for id, tags in local.effective_tags : [
+        for k in var.required_tag_keys : "${local.control_labels[id]} has no '${k}'" if !contains(keys(tags), k)
+      ]
+    ])
+    disallowed_tag_values = flatten([
+      for id, tags in local.effective_tags : [
+        for k, allowed in var.allowed_tag_values :
+        "${local.control_labels[id]} has ${k} = '${tags[k]}', allowed: ${join(", ", allowed)}"
+        if contains(keys(tags), k) && !contains(allowed, lookup(tags, k, ""))
+      ]
+    ])
+    # Every file with an identifier is checked, also one that fails another check.
+    filenames_without_prefix = !var.require_filename_prefix ? [] : flatten([
+      for id, files in local.files_by_identifier : [
+        for f in files : "${f} (expected ${id}-...)" if !startswith(f, "${id}-")
+      ]
+    ])
+    missing_descriptions = !var.require_description ? [] : [
+      for id, c in local.controls : local.control_labels[id] if trimspace(coalesce(c.description, " ")) == ""
+    ]
+  }
 }
 
 resource "kosli_control" "this" {
-  for_each = local.controls
+  # A control with a bad identifier is left out here. The plan is rejected for
+  # it by a precondition on the controls output, with a message that names
+  # every offender. Planning it as well would add the provider's own error.
+  for_each = { for id, c in local.controls : id => c if can(regex(local.identifier_pattern, id)) }
 
   identifier  = each.key
   name        = each.value.name
