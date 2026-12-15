@@ -91,6 +91,19 @@ locals {
   # The pattern the provider enforces on an identifier.
   identifier_pattern = "^[a-zA-Z0-9][a-zA-Z0-9._~-]*$"
 
+  # The pattern Kosli enforces on a tag key.
+  tag_key_pattern = "^[a-zA-Z0-9][a-zA-Z0-9._~-]*$"
+
+  # Every identifier in use, in files and inline, grouped without regard to
+  # case. Kosli compares identifiers that way, so CTRL-001 and ctrl-001 are one
+  # control there. An identifier in a file is shown with its file names.
+  identifiers_by_lowercase = {
+    for id in distinct(concat(keys(local.files_by_identifier), keys(var.controls))) :
+    lower(id) => (
+      contains(keys(local.files_by_identifier), id) ? "${id} (${join(", ", local.files_by_identifier[id])})" : id
+    )...
+  }
+
   # How a message names a control: its identifier, and its file when it has one.
   control_labels = {
     for id, c in local.controls : id => (
@@ -119,6 +132,17 @@ locals {
         if contains(keys(tags), k) && !contains(allowed, lookup(tags, k, ""))
       ]
     ])
+    identifiers_differing_in_case = [
+      for lowercase, labels in local.identifiers_by_lowercase : join(" and ", labels) if length(labels) > 1
+    ]
+    bad_tag_keys = concat(
+      [for k in keys(var.common_tags) : "common_tags has '${k}'" if !can(regex(local.tag_key_pattern, k))],
+      flatten([
+        for id, c in local.controls : [
+          for k in keys(c.tags) : "${local.control_labels[id]} has '${k}'" if !can(regex(local.tag_key_pattern, k))
+        ]
+      ])
+    )
     # Every file with an identifier is checked, also one that fails another check.
     filenames_without_prefix = !var.require_filename_prefix ? [] : flatten([
       for id, files in local.files_by_identifier : [

@@ -164,3 +164,73 @@ run "optional_rules_pass_when_met" {
     error_message = "With both rules on and met, every control is planned, got ${join(", ", output.identifiers)}."
   }
 }
+
+# Kosli compares identifiers without regard to case, so these two files would
+# be one control there.
+run "rejects_identifiers_that_differ_only_in_case" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/case-duplicate"
+  }
+
+  expect_failures = [output.controls]
+}
+
+# CTRL-001 is in tests/fixtures/valid.
+run "rejects_case_duplicate_file_and_inline" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/valid"
+    controls = {
+      "ctrl-001" = {
+        name = "Inline Code Review"
+      }
+    }
+  }
+
+  expect_failures = [output.controls]
+}
+
+# Kosli accepts a tag key that starts with a letter or number and holds only
+# letters, numbers, '.', '-', '_' and '~'.
+run "rejects_file_bad_tag_key" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/bad-tag-key"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_inline_bad_tag_key" {
+  command = plan
+
+  variables {
+    controls = {
+      "CTRL-998" = {
+        name = "Tag key with a space"
+        tags = { "review board" = "weekly" }
+      }
+    }
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_bad_common_tag_key" {
+  command = plan
+
+  variables {
+    controls = {
+      "CTRL-998" = {
+        name = "Inline"
+      }
+    }
+    common_tags = { "managed by" = "terraform" }
+  }
+
+  expect_failures = [output.controls]
+}

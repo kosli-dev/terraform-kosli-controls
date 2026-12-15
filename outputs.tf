@@ -60,8 +60,18 @@ output "controls" {
   }
 
   precondition {
+    condition     = length(local.control_problems.identifiers_differing_in_case) == 0
+    error_message = "Identifiers that differ only in case: ${join("; ", local.control_problems.identifiers_differing_in_case)}. Kosli compares identifiers without regard to case, so these would be the same control."
+  }
+
+  precondition {
     condition     = length(local.control_problems.empty_names) == 0
     error_message = "Controls with an empty name: ${join(", ", local.control_problems.empty_names)}."
+  }
+
+  precondition {
+    condition     = length(local.control_problems.bad_tag_keys) == 0
+    error_message = "Invalid tag keys: ${join("; ", local.control_problems.bad_tag_keys)}. A tag key must start with a letter or number and contain only letters, numbers, '.', '-', '_' and '~'."
   }
 
   precondition {
