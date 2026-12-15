@@ -1,0 +1,37 @@
+name: Release
+
+# Runs when a version tag is pushed. It runs the same checks as CI on the
+# tagged commit, then creates the GitHub release with generated notes.
+#
+# It does not talk to the Terraform Registry. The registry watches the repo
+# through its own webhook and picks up the tag by itself.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    uses: ./.github/workflows/ci.yaml
+
+  release:
+    name: Create GitHub release
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      # The tag reaches the script through the environment, not through
+      # interpolation into the script text.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
