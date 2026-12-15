@@ -1,0 +1,5 @@
+identifier: CTRL-004
+name: A Tag Has No Value
+tags:
+  colour:
+  flag: true

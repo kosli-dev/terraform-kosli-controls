@@ -1,0 +1,6 @@
+identifier: CTRL-001
+name: Code Review
+tags:
+  colour: green
+  # Not quoted, so YAML reads the number 1.1.
+  control-id: 1.10
