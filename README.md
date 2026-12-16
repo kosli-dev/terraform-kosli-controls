@@ -122,7 +122,7 @@ The module does not check that a link is a valid URL or that an identifier is at
 - **Removing a control archives it in Kosli.** It is not deleted. An archived identifier stays taken: to use it again, unarchive the control in Kosli and run `terraform import`.
 - **Deleting a control file, or moving it out of `controls_dir`, removes the control.** Read the plan before you apply.
 - **Editing a name, description or link updates the control in place** and creates a new control version in Kosli.
-- **Kosli stores some values in its own form.** It trims spaces and newlines from both ends of a name and a description, and drops a `/` from the end of a link. Terraform keeps the value as you wrote it, and the plan stays empty. An edit that changes only those characters shows as an update in the plan but creates no new control version.
+- **Kosli stores some values in its own form.** It trims spaces and newlines from both ends of a name and a description, and drops a `/` from the end of a link. Terraform keeps the value as you wrote it, and the plan stays empty. An edit that changes only those characters shows as an update in the plan but creates no new control version. The first plan after a `terraform import` can show the same kind of update.
 - **Editing tags updates in place and does not create a new control version.**
 - **`common_tags` are added to every control.** A control's own tag wins when both set the same key.
 - **A control without links sends none.** An empty `links` mapping and a missing one are the same.
