@@ -1,5 +1,5 @@
 output "versions" {
-  description = "Control version in Kosli, keyed by identifier. Kosli increments it on every update."
+  description = "Control version in Kosli, keyed by identifier. Kosli increments it when a name, description or link changes, not when only tags change."
   value       = { for id, c in kosli_control.this : id => c.version }
 }
 
