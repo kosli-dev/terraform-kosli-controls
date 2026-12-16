@@ -1,6 +1,6 @@
 # Phase 6 report: real-org checks
 
-Dec 16, 2026 · branch `phase-6-real-org-checks`
+Dec 16, 2026 · branch `phase-6-real-org-checks` · [pull request 13](https://github.com/kosli-dev/terraform-kosli-controls/pull/13)
 
 ## Result
 
