@@ -129,17 +129,6 @@ The module does not check that a link is a valid URL or that an identifier is at
 
 State addresses read `module.<name>.kosli_control.this["<identifier>"]`.
 
-## Switching from an in-repo copy
-
-A repo that has its own copy of this module can move to the registry release with no changes in Kosli. This holds when the module call is named `controls` and the copy creates `kosli_control.this`, because every state address then stays `module.controls.kosli_control.this["<identifier>"]`.
-
-1. Check that your CI may download modules from registry.terraform.io. If it may not, vendor a release into your repo and update it on each release.
-2. Replace the local `source`, and any file-loading `locals` of your own, with `source = "kosli-dev/controls/kosli"`, an exact `version` and `controls_dir`.
-3. Keep your tag rules in the module call as they are.
-4. Point your own tests at the module's `controls` and `files` outputs. Drop the assertions the module now makes itself.
-5. Delete the local copy and its tests.
-6. Run `terraform init`, then `terraform plan`. It must say `No changes`. Use plain `init`: `-upgrade` would also move every other provider to the newest version its constraint allows.
-
 ## Testing your own catalogue
 
 The `controls` and `files` outputs let a repo test its catalogue with `terraform test` and a mocked provider, without a Kosli token:
