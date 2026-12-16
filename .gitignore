@@ -2,6 +2,9 @@
 docs/spec.md
 docs/implementation-plan.md
 
+# Phase reports. Working notes for whoever builds a phase, kept locally.
+docs/phase-reports/
+
 # Terraform working directory
 .terraform/
 

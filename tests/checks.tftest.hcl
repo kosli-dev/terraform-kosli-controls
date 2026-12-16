@@ -2,7 +2,7 @@
 #
 # One rejected plan per check on the control files, and one bad case per
 # fixture: `expect_failures` cannot tell one check from another, or assert the
-# text of an error. The phase reports carry each message as printed. The paths are relative to the repo root.
+# text of an error. The paths are relative to the repo root.
 #
 # The file checks are preconditions on the `controls` output. The two checks on
 # the directory itself are validations on `controls_dir`.
