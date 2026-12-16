@@ -201,3 +201,29 @@ run "null_inputs_use_defaults" {
     error_message = "Null inputs must fall back to the defaults and plan no controls."
   }
 }
+
+# Kosli trims a name and a description and drops the "/" at the end of a link.
+# The module does not: it hands the provider the values as written, and the
+# provider (0.15.0 and later) keeps them in state.
+run "sends_values_as_written" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/as-written"
+  }
+
+  assert {
+    condition     = kosli_control.this["CTRL-001"].name == " As Written "
+    error_message = "The spaces around a name must be kept."
+  }
+
+  assert {
+    condition     = kosli_control.this["CTRL-001"].description == "This text ends in a newline.\n"
+    error_message = "The newline at the end of a description must be kept."
+  }
+
+  assert {
+    condition     = kosli_control.this["CTRL-001"].links["docs"] == "https://example.com/docs/"
+    error_message = "The \"/\" at the end of a link must be kept."
+  }
+}

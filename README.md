@@ -23,7 +23,7 @@ module "controls" {
 
 With the one file shown under [File format](#file-format) saved as `controls/CTRL-001-code-review.yaml`, `terraform plan` creates one control, `CTRL-001`.
 
-- **Requirements:** Terraform 1.10 or later, and the [`kosli-dev/kosli`](https://registry.terraform.io/providers/kosli-dev/kosli/latest) provider 0.14 or later. The module has no provider block. Configure the provider in your own configuration.
+- **Requirements:** Terraform 1.10 or later, and the [`kosli-dev/kosli`](https://registry.terraform.io/providers/kosli-dev/kosli/latest) provider 0.15 or later. The module has no provider block. Configure the provider in your own configuration.
 - **Pass `controls_dir` as `"${path.module}/controls"`.** A relative path resolves against the directory you run Terraform in, not against your module.
 - **Only `*.yaml` and `*.yml` files at the top level of the directory are read.** Subdirectories are ignored.
 - **Name the module call `controls` and keep that name.** It is part of every state address.
@@ -81,7 +81,7 @@ Four things about YAML to know:
 
 - **Quote numbers and booleans.** YAML reads an unquoted `1.10` as the number `1.1`, and `true` as a boolean. The module rejects a value that is not text, so the plan tells you which one to quote.
 - **Quote a tag key that YAML reads as a boolean.** A bare key `y`, `n`, `yes`, `no`, `on` or `off` becomes a tag named `true` or `false`. The module cannot see this. Write `"no": ...`.
-- **Use `|-` for a description of several paragraphs.** It keeps the line breaks and drops the final newline. The module sends a description exactly as written and never trims it.
+- **Use `|-` for a description of several paragraphs.** It keeps the line breaks and drops the final newline. With `|` the description ends in a newline, which also works: the module sends it as written, and Kosli drops it.
 - **One control per file.** A file with several documents separated by `---` is rejected.
 
 ## Checks at plan time
@@ -122,6 +122,7 @@ The module does not check that a link is a valid URL or that an identifier is at
 - **Removing a control archives it in Kosli.** It is not deleted. An archived identifier stays taken: to use it again, unarchive the control in Kosli and run `terraform import`.
 - **Deleting a control file, or moving it out of `controls_dir`, removes the control.** Read the plan before you apply.
 - **Editing a name, description or link updates the control in place** and creates a new control version in Kosli.
+- **Kosli stores some values in its own form.** It trims spaces and newlines from both ends of a name and a description, and drops a `/` from the end of a link. Terraform keeps the value as you wrote it, and the plan stays empty. An edit that changes only those characters shows as an update in the plan but creates no new control version.
 - **Editing tags updates in place and does not create a new control version.**
 - **`common_tags` are added to every control.** A control's own tag wins when both set the same key.
 - **A control without links sends none.** An empty `links` mapping and a missing one are the same.
@@ -173,13 +174,13 @@ The tables below are generated. Run `make docs` after changing a variable or an 
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.10 |
-| <a name="requirement_kosli"></a> [kosli](#requirement\_kosli) | >= 0.14 |
+| <a name="requirement_kosli"></a> [kosli](#requirement\_kosli) | >= 0.15 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_kosli"></a> [kosli](#provider\_kosli) | >= 0.14 |
+| <a name="provider_kosli"></a> [kosli](#provider\_kosli) | >= 0.15 |
 
 ## Modules
 

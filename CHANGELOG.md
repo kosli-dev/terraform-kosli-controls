@@ -19,4 +19,4 @@ First release.
 ### Requirements
 
 - Terraform 1.10 or later.
-- Provider `kosli-dev/kosli` 0.14 or later.
+- Provider `kosli-dev/kosli` 0.15 or later. Earlier versions fail an apply when Kosli stores a value in a different form from the one written, such as a description that ends in a newline or a link that ends in `/`.
