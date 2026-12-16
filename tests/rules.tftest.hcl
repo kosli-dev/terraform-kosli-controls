@@ -5,7 +5,7 @@
 # rules on controls loaded from files, and cover the two optional rules.
 #
 # One bad case per fixture: `expect_failures` cannot tell one check from
-# another. The phase reports carry each message as printed.
+# another.
 
 mock_provider "kosli" {}
 

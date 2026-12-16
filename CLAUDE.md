@@ -3,7 +3,8 @@
 This repo is a public Terraform module, published on the Terraform Registry as
 `kosli-dev/controls/kosli`. It manages Kosli controls with the `kosli-dev/kosli`
 provider. The plan and the spec are `docs/implementation-plan.md` and
-`docs/spec.md`. Both are gitignored on purpose and exist only locally.
+`docs/spec.md`. Both are gitignored on purpose and exist only locally. So are
+the phase reports in `docs/phase-reports/`.
 
 ## Never
 
@@ -14,9 +15,10 @@ provider. The plan and the spec are `docs/implementation-plan.md` and
   to `origin` and opening a pull request is allowed. Dan reviews and merges.
 - Never print or commit `KOSLI_API_TOKEN` or any other token.
 - Never name a customer in this repo. It is public. This covers code,
-  fixtures, commit messages, pull requests and phase reports. Fixtures use
+  fixtures, commit messages and pull requests. Fixtures use
   invented identifiers such as `CTRL-001` and `example.com` links.
-- Never commit `docs/spec.md` or `docs/implementation-plan.md`.
+- Never commit `docs/spec.md`, `docs/implementation-plan.md` or anything in
+  `docs/phase-reports/`.
 
 ## Always
 
@@ -32,8 +34,9 @@ provider. The plan and the spec are `docs/implementation-plan.md` and
   registry and terraform-docs build the README tables from them.
 - Work in phases from the plan. One branch and one pull request per phase.
   Stop at the end of each phase. Do not start the next one.
-- End each phase with `docs/phase-reports/phase-N.md`, committed as the last
-  commit of the phase.
+- End each phase with `docs/phase-reports/phase-N.md`. It stays local. Put
+  what a reviewer needs in the pull request description: the failing and the
+  passing test output, what was not checked, and where the plan was wrong.
 - Give pull requests a Conventional Commits title with a lowercase subject,
   for example `feat: load controls from yaml files`. CI checks it.
 - Pin GitHub Actions by commit SHA, with the version in a trailing comment.
