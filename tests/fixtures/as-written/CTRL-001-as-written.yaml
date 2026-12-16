@@ -1,0 +1,8 @@
+identifier: CTRL-001
+# The quotes keep the space at each end.
+name: " As Written "
+# "|" keeps the final newline, unlike "|-".
+description: |
+  This text ends in a newline.
+links:
+  docs: https://example.com/docs/
