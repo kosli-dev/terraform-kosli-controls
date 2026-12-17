@@ -4,7 +4,7 @@ terraform {
   required_providers {
     kosli = {
       source  = "kosli-dev/kosli"
-      version = ">= 0.15"
+      version = ">= 1.0"
     }
   }
 }
