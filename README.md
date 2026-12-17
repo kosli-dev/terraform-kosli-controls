@@ -200,5 +200,5 @@ No modules.
 | <a name="output_controls"></a> [controls](#output\_controls) | Every control this module manages, from files and from the inline map, keyed by identifier. Each has `name`, `description`, `links` and `tags` as written, before `common_tags` are merged in. |
 | <a name="output_files"></a> [files](#output\_files) | File name of each control loaded from `controls_dir`, keyed by identifier. Inline controls are not listed. |
 | <a name="output_identifiers"></a> [identifiers](#output\_identifiers) | Identifiers of every control this module manages, sorted. |
-| <a name="output_versions"></a> [versions](#output\_versions) | Control version in Kosli, keyed by identifier. Kosli increments it on every update. |
+| <a name="output_versions"></a> [versions](#output\_versions) | Control version in Kosli, keyed by identifier. Kosli increments it when a name, description or link changes, not when only tags change. |
 <!-- END_TF_DOCS -->
