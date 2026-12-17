@@ -1,0 +1,32 @@
+# Configuration options:
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+#
+# Only GitHub Actions are covered. The Terraform ecosystem is left out on
+# purpose: the provider constraint in versions.tf is a floor that is raised by
+# hand, and the module commits no lock file. Dependabot cannot see the tool
+# versions in the `env` block of ci.yaml (tflint, terraform-docs), so those are
+# raised by hand too.
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    open-pull-requests-limit: 10
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "11:00"
+    # The pull request title check wants a Conventional Commits title.
+    # This gives "build(deps): bump ...".
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    # One pull request for all minor and patch updates. A major update gets
+    # its own pull request.
+    groups:
+      github-actions-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
