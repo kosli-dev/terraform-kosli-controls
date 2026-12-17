@@ -50,6 +50,6 @@ In scope:
 
 ## Verifying releases
 
-The Terraform Registry serves each version of the module from the Git tag of the same name in this repository. There are no separate release artifacts or signatures.
+The Terraform Registry serves each version of the module from a Git tag in this repository: the version with a `v` in front, so `0.1.0` comes from the tag `v0.1.0`. There are no separate release artifacts or signatures.
 
 To see exactly what a version contains, read the tag on GitHub. To use the module at a fixed commit, give a Git source with the commit SHA as `ref` in place of the registry address.
