@@ -23,7 +23,7 @@ module "controls" {
 
 With the one file shown under [File format](#file-format) saved as `controls/CTRL-001-code-review.yaml`, `terraform plan` creates one control, `CTRL-001`.
 
-- **Requirements:** Terraform 1.10 or later, and the [`kosli-dev/kosli`](https://registry.terraform.io/providers/kosli-dev/kosli/latest) provider 0.15 or later. The module has no provider block. Configure the provider in your own configuration.
+- **Requirements:** Terraform 1.10 or later, and the [`kosli-dev/kosli`](https://registry.terraform.io/providers/kosli-dev/kosli/latest) provider 1.0 or later. The module has no provider block. Configure the provider in your own configuration.
 - **Pass `controls_dir` as `"${path.module}/controls"`.** A relative path resolves against the directory you run Terraform in, not against your module.
 - **Only `*.yaml` and `*.yml` files at the top level of the directory are read.** Subdirectories are ignored.
 - **Name the module call `controls` and keep that name.** It is part of every state address.
@@ -163,13 +163,13 @@ The tables below are generated. Run `make docs` after changing a variable or an 
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.10 |
-| <a name="requirement_kosli"></a> [kosli](#requirement\_kosli) | >= 0.15 |
+| <a name="requirement_kosli"></a> [kosli](#requirement\_kosli) | >= 1.0 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_kosli"></a> [kosli](#provider\_kosli) | >= 0.15 |
+| <a name="provider_kosli"></a> [kosli](#provider\_kosli) | >= 1.0 |
 
 ## Modules
 
