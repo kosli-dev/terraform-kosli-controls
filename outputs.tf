@@ -41,7 +41,7 @@ output "controls" {
 
   precondition {
     condition     = length(local.file_problems.not_strings) == 0
-    error_message = "Control files with a value that is not a string: ${join("; ", local.file_problems.not_strings)}. `description` and every value under `links` and `tags` must be a string, and `links` and `tags` must be mappings. Quote numbers and booleans: YAML reads an unquoted 1.10 as the number 1.1."
+    error_message = "Control files with a non-string value or an unquoted date or time: ${join("; ", local.file_problems.not_strings)}. `description` and every value under `links` and `tags` must be a string, and `links` and `tags` must be mappings. Quote numbers, booleans, dates and times. YAML reads 1.10 as the number 1.1 and 2026-06-30 as 2026-06-30T00:00:00Z."
   }
 
   precondition {

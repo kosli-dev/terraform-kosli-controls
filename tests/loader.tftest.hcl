@@ -227,3 +227,25 @@ run "sends_values_as_written" {
     error_message = "The \"/\" at the end of a link must be kept."
   }
 }
+
+run "keeps_quoted_dates_and_explicit_timestamps" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/date-quoted"
+  }
+
+  assert {
+    condition = (
+      kosli_control.this["CTRL-001"].name == "2026-06-30" &&
+      kosli_control.this["CTRL-001"].description == "2026-06-30" &&
+      kosli_control.this["CTRL-001"].links["review"] == "2026-06-30" &&
+      kosli_control.this["CTRL-001"].tags["next-review"] == "2026-06-30" &&
+      kosli_control.this["CTRL-001"].links["2026-06-30"] == "https://example.com/review" &&
+      kosli_control.this["CTRL-001"].tags["previous"] == "2026-06-30T00:00:00Z" &&
+      kosli_control.this["CTRL-001"].tags["reviewed"] == "2026-06-30 14:30:00" &&
+      kosli_control.this["CTRL-001"].tags["approved"] == "2026-06-30T14:30:00+02:00"
+    )
+    error_message = "Quoted dates and explicit timestamps must load unchanged."
+  }
+}

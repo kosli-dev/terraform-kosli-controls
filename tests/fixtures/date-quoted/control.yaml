@@ -1,0 +1,11 @@
+identifier: CTRL-001
+name: "2026-06-30"
+description: '2026-06-30'
+links:
+  review: "2026-06-30"
+  "2026-06-30": https://example.com/review
+tags:
+  next-review: '2026-06-30'
+  previous: 2026-06-30T00:00:00Z
+  reviewed: "2026-06-30 14:30:00"
+  approved: 2026-06-30T14:30:00+02:00

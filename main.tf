@@ -18,6 +18,18 @@ locals {
 
   control_file_keys = ["identifier", "name", "description", "links", "tags"]
 
+  # yamldecode rewrites a bare date or timestamp: 2026-06-30 becomes
+  # 2026-06-30T00:00:00Z, also a string. For files with such a value, decode
+  # again with a prefix that keeps dates as text. A value written as it was
+  # loaded differs only by that prefix.
+  date_search = "/([0-9]{4}-[0-9]{1,2}-[0-9]{1,2})/"
+  timestamp   = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T"
+  marked_docs = {
+    for f, doc in local.control_docs : f => try(
+      yamldecode(replace(file("${var.controls_dir}/${f}"), local.date_search, "D$1")), null
+    ) if can(regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T", jsonencode(doc)))
+  }
+
   # What each file holds, worked out without ever failing. A value counts as a
   # string when its JSON form starts with a quote: YAML reads an unquoted 1.10
   # as the number 1.1, and Terraform would convert that to "1.1" without a word.
@@ -29,11 +41,19 @@ locals {
       name         = try(startswith(jsonencode(doc.name), "\"") ? doc.name : null, null)
       not_strings = concat(
         try(doc.description == null || startswith(jsonencode(doc.description), "\""), true) ? [] : ["description"],
+        [for field in ["name", "description"] : field if
+          can(regex(local.timestamp, doc[field])) && try(local.marked_docs[f][field] != replace(doc[field], local.date_search, "D$1"), true)
+        ],
         flatten([
           for section in ["links", "tags"] : tolist(
             try(doc[section], null) == null ? [] :
             !can(keys(doc[section])) ? [section] :
-            [for k, v in doc[section] : "${section}.${k}" if !startswith(jsonencode(v), "\"")]
+            [for k, v in doc[section] : "${section}.${k}" if
+              !startswith(jsonencode(v), "\"") || (
+                (can(regex(local.timestamp, k)) || can(regex(local.timestamp, v))) &&
+                try(local.marked_docs[f][section][replace(k, local.date_search, "D$1")] != replace(v, local.date_search, "D$1"), true)
+              )
+            ]
           )
         ])
       )
