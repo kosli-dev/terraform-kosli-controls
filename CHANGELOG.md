@@ -2,6 +2,12 @@
 
 Notable changes to this module. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- The plan rejects an unquoted date or time in a control name, description, link or tag when YAML would change it, such as `2026-06-30` to `2026-06-30T00:00:00Z`. Before, the changed value was sent to Kosli.
+
 ## 0.1.0
 
 First release.

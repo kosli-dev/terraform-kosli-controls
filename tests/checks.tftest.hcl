@@ -215,3 +215,63 @@ run "rejects_missing_directory" {
 
   expect_failures = [var.controls_dir]
 }
+
+run "rejects_unquoted_date_in_name" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/date-name"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_unquoted_date_in_description" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/date-description"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_unquoted_date_in_link" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/date-link"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_unquoted_date_in_tag" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/date-tag"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_unquoted_time_in_tag" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/time-tag"
+  }
+
+  expect_failures = [output.controls]
+}
+
+run "rejects_unquoted_date_as_link_name" {
+  command = plan
+
+  variables {
+    controls_dir = "tests/fixtures/date-link-key"
+  }
+
+  expect_failures = [output.controls]
+}

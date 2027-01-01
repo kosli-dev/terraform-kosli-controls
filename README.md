@@ -77,9 +77,10 @@ tags:
 | `links` | No | A mapping of link name to URL. |
 | `tags` | No | A mapping of tag key to text. A key follows the same pattern as an identifier. |
 
-Four things about YAML to know:
+Five things about YAML to know:
 
 - **Quote numbers and booleans.** YAML reads an unquoted `1.10` as the number `1.1`, and `true` as a boolean. The module rejects a value that is not text, so the plan tells you which one to quote.
+- **Quote dates and times.** Write `next-review: "2026-06-30"`. Without quotes, Terraform reads the date as `2026-06-30T00:00:00Z`, and `2026-06-30 14:30:00` as `2026-06-30T14:30:00Z`. The module rejects a date or time that would change this way, also as a link name, and names the field to quote.
 - **Quote a tag key that YAML reads as a boolean.** A bare key `y`, `n`, `yes`, `no`, `on` or `off` becomes a tag named `true` or `false`. The module cannot see this. Write `"no": ...`.
 - **Use `|-` for a description of several paragraphs.** It keeps the line breaks and drops the final newline. With `|` the description ends in a newline, which also works: the module sends it as written, and Kosli drops it.
 - **One control per file.** A file with several documents separated by `---` is rejected.
